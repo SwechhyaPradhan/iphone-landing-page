@@ -12,7 +12,7 @@ import EmailDetails from '@/components/EmailDetails'
 import Tagline from '@/components/Tagline'
 import { useEffect, useState } from "react";
 import { db } from '@/firebase';
-import { collection, getDocs } from "firebase/firestore";
+import { collection, onSnapshot } from "firebase/firestore";
 
 type Product = {
   id: string;
@@ -35,37 +35,40 @@ const Page = () => {
   const [posts, setPosts] = useState<Post[]>([]);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const snapshot = await getDocs(collection(db, "products"));
+    const unsubscribe = onSnapshot(
+      collection(db, "products"),
+      (snapshot) => {
         const items = snapshot.docs.map(doc => ({
           id: doc.id,
           ...(doc.data() as Omit<Product, "id">)
         }));
         setProducts(items);
-      } catch (err) {
+      },
+      (err) => {
         console.error("Error fetching products:", err);
       }
-    };
+    );
 
-    fetchProducts();
+    return () => unsubscribe();
   }, []);
 
   // Fetch posts
   useEffect(() => {
-    const fetchPosts = async () => {
-      try {
-        const snapshot = await getDocs(collection(db, "features")); // or "posts" collection
+    const unsubscribe = onSnapshot(
+      collection(db, "features"),
+      (snapshot) => {
         const items = snapshot.docs.map(doc => ({
           id: doc.id,
           ...(doc.data() as Omit<Post, "id">)
         }));
         setPosts(items);
-      } catch (err) {
+      },
+      (err) => {
         console.error("Error fetching posts:", err);
       }
-    };
-    fetchPosts();
+    );
+
+    return () => unsubscribe();
   }, []);
 
   
